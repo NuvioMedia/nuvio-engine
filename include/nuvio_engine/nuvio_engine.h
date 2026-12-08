@@ -110,11 +110,15 @@ typedef struct nuvio_engine_event {
     char stream_url[512];
 } nuvio_engine_event;
 
+enum nuvio_engine_stream_flag_value {
+    NUVIO_ENGINE_STREAM_FLAG_VERIFIED_ONLY = 1
+};
+
 typedef struct nuvio_engine_stream_request {
     uint32_t struct_size;
     const char* torrent_id;
     uint32_t file_index;
-    uint32_t reserved_0;
+    uint32_t flags;
     const char* filename_hint;
 } nuvio_engine_stream_request;
 
