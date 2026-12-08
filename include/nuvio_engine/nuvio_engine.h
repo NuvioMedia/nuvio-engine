@@ -209,6 +209,9 @@ typedef struct nuvio_engine_stream_stats {
     uint64_t secondary_demand_start;
     uint64_t secondary_demand_end;
     uint64_t schedule_revision;
+    uint32_t connected_peers;
+    uint32_t connected_seeds;
+    uint64_t download_rate_bytes_per_second;
 } nuvio_engine_stream_stats;
 
 NUVIO_ENGINE_API uint32_t nuvio_engine_api_version(void);

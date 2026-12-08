@@ -406,6 +406,9 @@ void EngineRuntime::refresh_stats() {
         snapshot.secondary_demand_start = stream.secondary_demand_start;
         snapshot.secondary_demand_end = stream.secondary_demand_end;
         snapshot.schedule_revision = stream.schedule_revision;
+        snapshot.connected_peers = stream.connected_peers;
+        snapshot.connected_seeds = stream.connected_seeds;
+        snapshot.download_rate_bytes_per_second = stream.download_rate_bytes_per_second;
         stream_stats_.insert_or_assign(stream.stream_id, snapshot);
     }
 }

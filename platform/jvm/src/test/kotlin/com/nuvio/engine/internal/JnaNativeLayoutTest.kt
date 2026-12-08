@@ -15,7 +15,7 @@ class JnaNativeLayoutTest {
         assertEquals(32, NativeStreamRequest().size())
         assertEquals(1056, NativeFileStructure().size())
         assertEquals(328, NativeStatsStructure().size())
-        assertEquals(104, NativeStreamStatsStructure().size())
+        assertEquals(120, NativeStreamStatsStructure().size())
     }
 
     @Test
@@ -33,5 +33,7 @@ class JnaNativeLayoutTest {
         assertEquals(32, NativeFileStructure().offsetOf("path"))
         assertEquals(248, NativeStatsStructure().offsetOf("trackerPeersReturned"))
         assertEquals(64, NativeStreamStatsStructure().offsetOf("primaryDemandStart"))
+        assertEquals(104, NativeStreamStatsStructure().offsetOf("connectedPeers"))
+        assertEquals(112, NativeStreamStatsStructure().offsetOf("downloadRateBytesPerSecond"))
     }
 }

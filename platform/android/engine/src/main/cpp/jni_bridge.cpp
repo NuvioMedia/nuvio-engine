@@ -530,7 +530,7 @@ Java_com_nuvio_engine_internal_NativeBridge_nativeGetStreamStats(
               &stats
           )
         : static_cast<nuvio_engine_status>(NUVIO_ENGINE_STATUS_INVALID_ARGUMENT);
-    const std::array<jlong, 17> values{
+    const std::array<jlong, 20> values{
         static_cast<jlong>(status),
         static_cast<jlong>(stats.file_index),
         static_cast<jlong>(stats.file_size),
@@ -548,6 +548,9 @@ Java_com_nuvio_engine_internal_NativeBridge_nativeGetStreamStats(
         static_cast<jlong>(stats.secondary_demand_start),
         static_cast<jlong>(stats.secondary_demand_end),
         static_cast<jlong>(stats.schedule_revision),
+        static_cast<jlong>(stats.connected_peers),
+        static_cast<jlong>(stats.connected_seeds),
+        static_cast<jlong>(stats.download_rate_bytes_per_second),
     };
     const auto result = env->NewLongArray(static_cast<jsize>(values.size()));
     if (result != nullptr) {

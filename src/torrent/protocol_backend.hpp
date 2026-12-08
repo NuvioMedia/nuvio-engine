@@ -138,6 +138,9 @@ struct BackendStats {
         std::uint64_t secondary_demand_start = 0;
         std::uint64_t secondary_demand_end = 0;
         std::uint64_t schedule_revision = 0;
+        std::uint32_t connected_peers = 0;
+        std::uint32_t connected_seeds = 0;
+        std::uint64_t download_rate_bytes_per_second = 0;
     };
     std::vector<Stream> streams{};
 };

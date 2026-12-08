@@ -265,6 +265,9 @@ internal class JnaNuvioNativeApi(
                 secondaryDemandStart = nativeStats.secondaryDemandStart,
                 secondaryDemandEnd = nativeStats.secondaryDemandEnd,
                 scheduleRevision = nativeStats.scheduleRevision,
+                connectedPeers = nativeStats.connectedPeers,
+                connectedSeeds = nativeStats.connectedSeeds,
+                downloadRateBytesPerSecond = nativeStats.downloadRateBytesPerSecond,
             ),
         )
     }

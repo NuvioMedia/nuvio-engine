@@ -264,6 +264,9 @@ internal class NativeStatsStructure : NativeStructure() {
     "secondaryDemandStart",
     "secondaryDemandEnd",
     "scheduleRevision",
+    "connectedPeers",
+    "connectedSeeds",
+    "downloadRateBytesPerSecond",
 )
 internal class NativeStreamStatsStructure : NativeStructure() {
     @JvmField var structSize: Int = 0
@@ -283,6 +286,9 @@ internal class NativeStreamStatsStructure : NativeStructure() {
     @JvmField var secondaryDemandStart: Long = 0
     @JvmField var secondaryDemandEnd: Long = 0
     @JvmField var scheduleRevision: Long = 0
+    @JvmField var connectedPeers: Int = 0
+    @JvmField var connectedSeeds: Int = 0
+    @JvmField var downloadRateBytesPerSecond: Long = 0
 }
 
 internal class SizeT @JvmOverloads constructor(value: Long = 0) :

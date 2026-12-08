@@ -1563,6 +1563,10 @@ struct LibtorrentStreamBridge::Impl {
                 return result;
             }
             const auto status = route.handle.status(lt::torrent_handle::query_pieces);
+            result.connected_peers = static_cast<std::uint32_t>(std::max(status.num_peers, 0));
+            result.connected_seeds = static_cast<std::uint32_t>(std::max(status.num_seeds, 0));
+            result.download_rate_bytes_per_second =
+                static_cast<std::uint64_t>(std::max(status.download_payload_rate, 0));
             bool contiguous = true;
             for (auto piece = first_piece; piece <= last_piece; ++piece) {
                 const auto piece_number = static_cast<int>(piece);
