@@ -29,6 +29,11 @@ public data class NuvioEvent(
     val streamUrl: String?,
 )
 
+public enum class NuvioStreamMode(internal val nativeFlags: Int) {
+    PLAYBACK(0),
+    DOWNLOAD(1),
+}
+
 public data class NuvioTorrentFile(
     val index: Int,
     val offset: Long,
@@ -62,6 +67,9 @@ public data class NuvioStreamStats(
     val secondaryDemandStart: Long = 0,
     val secondaryDemandEnd: Long = 0,
     val scheduleRevision: Long = 0,
+    val connectedPeers: Int = 0,
+    val connectedSeeds: Int = 0,
+    val downloadRateBytesPerSecond: Long = 0,
 ) {
     public val bufferProgress: Float
         get() = ratio(contiguousReadyBytes, fileSize)

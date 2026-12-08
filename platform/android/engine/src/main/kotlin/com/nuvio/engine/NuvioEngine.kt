@@ -127,6 +127,7 @@ public class NuvioEngine private constructor(
         fileIndex: Int? = null,
         filenameHint: String? = null,
         minimumContiguousBytes: Long = 0L,
+        mode: NuvioStreamMode = NuvioStreamMode.PLAYBACK,
     ): NuvioStream {
         validateTorrentId(torrentId)
         require(fileIndex == null || fileIndex >= 0) { "file index must be non-negative" }
@@ -139,6 +140,7 @@ public class NuvioEngine private constructor(
                 torrentId,
                 fileIndex ?: -1,
                 filenameHint,
+                mode.nativeFlags,
             )
         }
         val stream = NuvioStream(
@@ -194,6 +196,9 @@ public class NuvioEngine private constructor(
                 secondaryDemandStart = values[14],
                 secondaryDemandEnd = values[15],
                 scheduleRevision = values[16],
+                connectedPeers = values[17].toInt(),
+                connectedSeeds = values[18].toInt(),
+                downloadRateBytesPerSecond = values[19],
             )
         }
 
@@ -432,7 +437,7 @@ public class NuvioEngine private constructor(
         private const val STATUS_OK = 0
         private const val EVENT_POLL_INTERVAL_MILLISECONDS = 20L
         private const val NATIVE_STATS_VALUE_COUNT = 53
-        private const val NATIVE_STREAM_STATS_VALUE_COUNT = 17
+        private const val NATIVE_STREAM_STATS_VALUE_COUNT = 20
         private const val MAXIMUM_MAGNET_BYTES = 16 * 1024
         private const val MAXIMUM_TORRENT_BYTES = 4 * 1024 * 1024
         private const val MAXIMUM_PRELOAD_BYTES = 64L * 1024L * 1024L

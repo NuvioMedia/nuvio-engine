@@ -245,6 +245,7 @@ struct LibtorrentStreamBridge::Impl {
         std::filesystem::path payload_path;
         std::shared_ptr<StreamActivity> activity;
         std::shared_ptr<StreamCounters> counters = std::make_shared<StreamCounters>();
+        bool verified_only = false;
     };
 
     using PieceKey = cache::PieceCacheKey;
@@ -390,7 +391,8 @@ struct LibtorrentStreamBridge::Impl {
         const lt::torrent_handle& handle,
         const std::string& id,
         const std::uint32_t file_index,
-        const TorrentFileInfo& file
+        const TorrentFileInfo& file,
+        const std::uint32_t stream_flags
     ) {
         if (shutting_down.load()) {
             throw std::runtime_error("stream bridge is shutting down");
@@ -417,6 +419,7 @@ struct LibtorrentStreamBridge::Impl {
             std::make_shared<StreamActivity>(std::chrono::steady_clock::now()),
         };
         route.target = "/stream/" + route.stream_id;
+        route.verified_only = (stream_flags & NUVIO_ENGINE_STREAM_FLAG_VERIFIED_ONLY) != 0;
         std::vector<std::string> previous_streams;
         {
             std::lock_guard lock(routes_mutex);
@@ -614,18 +617,24 @@ struct LibtorrentStreamBridge::Impl {
         auto deadline = std::chrono::steady_clock::now() + piece_wait_timeout;
         auto payload_readable = !memory_store && (!payload.has_value() || payload->is_open());
         std::vector<char> buffer;
+        const auto finished_count = [](const std::vector<bool>& blocks) {
+            return static_cast<std::size_t>(std::ranges::count(blocks, true));
+        };
+        std::size_t seen_finished = 0;
         while (cursor < slice.end) {
             std::shared_ptr<std::vector<char>> verified;
             std::uint64_t unverified_end = cursor;
             {
                 std::unique_lock lock(waiter->mutex);
                 const auto unverified_ready = [&] {
-                    return payload_readable &&
+                    return payload_readable && !route.verified_only &&
                         finished_run_end(waiter->finished_blocks, cursor, slice.end) > cursor;
                 };
                 waiter->ready.wait_until(lock, deadline, [&] {
                     return waiter->done || token.stop_requested() ||
-                        demand_state->cancelled.load() || unverified_ready();
+                        demand_state->cancelled.load() || unverified_ready() ||
+                        (route.verified_only &&
+                            finished_count(waiter->finished_blocks) != seen_finished);
                 });
                 if (token.stop_requested() || demand_state->cancelled.load() ||
                     (waiter->done && !waiter->error.empty())) {
@@ -640,6 +649,11 @@ struct LibtorrentStreamBridge::Impl {
                         cursor,
                         slice.end
                     );
+                } else if (route.verified_only &&
+                           finished_count(waiter->finished_blocks) != seen_finished) {
+                    seen_finished = finished_count(waiter->finished_blocks);
+                    deadline = std::chrono::steady_clock::now() + piece_wait_timeout;
+                    continue;
                 } else {
                     waiter->cancelled = true;
                     return false;
@@ -1549,6 +1563,10 @@ struct LibtorrentStreamBridge::Impl {
                 return result;
             }
             const auto status = route.handle.status(lt::torrent_handle::query_pieces);
+            result.connected_peers = static_cast<std::uint32_t>(std::max(status.num_peers, 0));
+            result.connected_seeds = static_cast<std::uint32_t>(std::max(status.num_seeds, 0));
+            result.download_rate_bytes_per_second =
+                static_cast<std::uint64_t>(std::max(status.download_payload_rate, 0));
             bool contiguous = true;
             for (auto piece = first_piece; piece <= last_piece; ++piece) {
                 const auto piece_number = static_cast<int>(piece);
@@ -2094,9 +2112,10 @@ PreparedStream LibtorrentStreamBridge::register_stream(
     const lt::torrent_handle& handle,
     const std::string& torrent_id,
     const std::uint32_t file_index,
-    const TorrentFileInfo& file
+    const TorrentFileInfo& file,
+    const std::uint32_t stream_flags
 ) {
-    return impl_->register_stream(handle, torrent_id, file_index, file);
+    return impl_->register_stream(handle, torrent_id, file_index, file, stream_flags);
 }
 
 void LibtorrentStreamBridge::poll() {

@@ -144,6 +144,7 @@ internal class JnaNuvioNativeApi(
         torrentId: String,
         fileIndex: Int?,
         filenameHint: String?,
+        flags: Int,
     ): NativeCommandResult {
         val id = nativeString(torrentId)
         val hint = filenameHint?.let(::nativeString)
@@ -152,6 +153,7 @@ internal class JnaNuvioNativeApi(
         request.apply {
             this.torrentId = id
             fileIndex?.let { this.fileIndex = it }
+            this.flags = flags
             this.filenameHint = hint
             write()
         }
@@ -263,6 +265,9 @@ internal class JnaNuvioNativeApi(
                 secondaryDemandStart = nativeStats.secondaryDemandStart,
                 secondaryDemandEnd = nativeStats.secondaryDemandEnd,
                 scheduleRevision = nativeStats.scheduleRevision,
+                connectedPeers = nativeStats.connectedPeers,
+                connectedSeeds = nativeStats.connectedSeeds,
+                downloadRateBytesPerSecond = nativeStats.downloadRateBytesPerSecond,
             ),
         )
     }

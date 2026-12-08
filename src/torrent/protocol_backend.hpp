@@ -138,6 +138,9 @@ struct BackendStats {
         std::uint64_t secondary_demand_start = 0;
         std::uint64_t secondary_demand_end = 0;
         std::uint64_t schedule_revision = 0;
+        std::uint32_t connected_peers = 0;
+        std::uint32_t connected_seeds = 0;
+        std::uint64_t download_rate_bytes_per_second = 0;
     };
     std::vector<Stream> streams{};
 };
@@ -154,7 +157,8 @@ public:
         std::uint64_t request_id,
         const std::string& torrent_id,
         std::uint32_t file_index,
-        TorrentFileInfo file
+        TorrentFileInfo file,
+        std::uint32_t stream_flags
     ) = 0;
     virtual void remove_torrent(
         std::uint64_t request_id,
