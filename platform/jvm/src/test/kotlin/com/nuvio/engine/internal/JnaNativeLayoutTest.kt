@@ -26,6 +26,8 @@ class JnaNativeLayoutTest {
         assertEquals(84, NativeConfig().offsetOf("storageMode"))
         assertEquals(88, NativeConfig().offsetOf("memoryStorageCapacityBytes"))
         assertEquals(24, NativeTorrentRequest().offsetOf("torrentData"))
+        assertEquals(20, NativeStreamRequest().offsetOf("flags"))
+        assertEquals(24, NativeStreamRequest().offsetOf("filenameHint"))
         assertEquals(368, NativeEventStructure().offsetOf("fileSize"))
         assertEquals(376, NativeEventStructure().offsetOf("streamId"))
         assertEquals(32, NativeFileStructure().offsetOf("path"))

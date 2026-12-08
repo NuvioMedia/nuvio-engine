@@ -29,6 +29,11 @@ public data class NuvioEvent(
     val streamUrl: String?,
 )
 
+public enum class NuvioStreamMode(internal val nativeFlags: Int) {
+    PLAYBACK(0),
+    DOWNLOAD(1),
+}
+
 public data class NuvioTorrentFile(
     val index: Int,
     val offset: Long,
