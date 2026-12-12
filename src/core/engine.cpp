@@ -163,7 +163,7 @@ std::uint32_t nuvio_engine_api_version() {
 }
 
 const char* nuvio_engine_version_string() {
-    return "0.1.7";
+    return "0.1.8";
 }
 
 const char* nuvio_engine_protocol_backend_version() {
@@ -539,10 +539,12 @@ nuvio_engine_status nuvio_engine_prepare_stream(
                 std::numeric_limits<std::uint32_t>::max()
             ? std::optional<std::size_t>{}
             : std::optional<std::size_t>{request->file_index};
+        const auto flags = request->flags & NUVIO_ENGINE_STREAM_FLAG_VERIFIED_ONLY;
         return engine->runtime->prepare_stream(
             *normalized,
             requested_index,
             std::move(filename_hint),
+            flags,
             *request_id
         );
     } catch (const std::bad_alloc&) {

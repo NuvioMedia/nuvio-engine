@@ -54,7 +54,8 @@ public:
         const lt::torrent_handle& handle,
         const std::string& torrent_id,
         std::uint32_t file_index,
-        const TorrentFileInfo& file
+        const TorrentFileInfo& file,
+        std::uint32_t stream_flags = 0
     );
     void set_wakeup(std::function<void()> wake);
     void poll();

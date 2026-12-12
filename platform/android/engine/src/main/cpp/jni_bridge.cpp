@@ -376,7 +376,8 @@ Java_com_nuvio_engine_internal_NativeBridge_nativePrepareStream(
     const jlong handle,
     jstring torrent_id_value,
     const jint file_index,
-    jstring filename_hint_value
+    jstring filename_hint_value,
+    const jint flags
 ) {
     std::string torrent_id;
     std::string filename_hint;
@@ -390,6 +391,7 @@ Java_com_nuvio_engine_internal_NativeBridge_nativePrepareStream(
     nuvio_engine_stream_request_init(&request);
     request.torrent_id = torrent_id.c_str();
     request.file_index = static_cast<std::uint32_t>(file_index);
+    request.flags = static_cast<std::uint32_t>(flags);
     request.filename_hint = filename_hint_value == nullptr ? nullptr : filename_hint.c_str();
     std::uint64_t request_id = 0;
     const auto status = nuvio_engine_prepare_stream(
@@ -528,7 +530,7 @@ Java_com_nuvio_engine_internal_NativeBridge_nativeGetStreamStats(
               &stats
           )
         : static_cast<nuvio_engine_status>(NUVIO_ENGINE_STATUS_INVALID_ARGUMENT);
-    const std::array<jlong, 17> values{
+    const std::array<jlong, 20> values{
         static_cast<jlong>(status),
         static_cast<jlong>(stats.file_index),
         static_cast<jlong>(stats.file_size),
@@ -546,6 +548,9 @@ Java_com_nuvio_engine_internal_NativeBridge_nativeGetStreamStats(
         static_cast<jlong>(stats.secondary_demand_start),
         static_cast<jlong>(stats.secondary_demand_end),
         static_cast<jlong>(stats.schedule_revision),
+        static_cast<jlong>(stats.connected_peers),
+        static_cast<jlong>(stats.connected_seeds),
+        static_cast<jlong>(stats.download_rate_bytes_per_second),
     };
     const auto result = env->NewLongArray(static_cast<jsize>(values.size()));
     if (result != nullptr) {

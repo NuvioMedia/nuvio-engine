@@ -108,7 +108,7 @@ int bounded_rate(const std::uint64_t value) {
 lt::settings_pack make_settings(const ProtocolBackendConfig& config) {
     lt::settings_pack settings;
     const auto profile = torrent_profile_settings(config.torrent_profile);
-    settings.set_str(lt::settings_pack::user_agent, "Nuvio Engine/0.1.7");
+    settings.set_str(lt::settings_pack::user_agent, "Nuvio Engine/0.1.8");
     settings.set_str(lt::settings_pack::listen_interfaces, "0.0.0.0:0,[::]:0");
     settings.set_bool(lt::settings_pack::enable_dht, true);
     settings.set_bool(lt::settings_pack::enable_lsd, true);
@@ -385,7 +385,8 @@ public:
         const std::uint64_t request_id,
         const std::string& id,
         const std::uint32_t file_index,
-        TorrentFileInfo file
+        TorrentFileInfo file,
+        const std::uint32_t stream_flags
     ) override {
         const auto torrent = handles_.find(id);
         if (torrent == handles_.end() || !torrent->second.is_valid()) {
@@ -401,7 +402,7 @@ public:
         if (!metadata || file_index >= static_cast<std::uint32_t>(metadata->num_files())) {
             throw std::runtime_error("selected torrent file is unavailable");
         }
-        PendingPrepare prepare{request_id, file_index, std::move(file)};
+        PendingPrepare prepare{request_id, file_index, std::move(file), stream_flags};
         if (torrent->second.status().is_seeding) {
             queued_events_.push_back(prepared_event(torrent->second, id, prepare));
             return;
@@ -812,6 +813,7 @@ private:
         std::uint64_t request_id;
         std::uint32_t file_index;
         TorrentFileInfo file;
+        std::uint32_t stream_flags = 0;
     };
 
     struct TorrentTelemetry {
@@ -1657,7 +1659,8 @@ private:
             handle,
             id,
             prepare.file_index,
-            prepare.file
+            prepare.file,
+            prepare.stream_flags
         );
         event.stream_id = stream.stream_id;
         event.stream_url = stream.url;
