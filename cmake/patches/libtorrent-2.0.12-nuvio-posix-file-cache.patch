@@ -1,0 +1,137 @@
+diff --git a/include/libtorrent/aux_/posix_storage.hpp b/include/libtorrent/aux_/posix_storage.hpp
+--- a/include/libtorrent/aux_/posix_storage.hpp
++++ b/include/libtorrent/aux_/posix_storage.hpp
+@@ -47,0 +48 @@
++#include <vector>
+@@ -93,0 +95,9 @@
++		struct nuvio_open_file
++		{
++			std::string path;
++			file_pointer file;
++			bool writable;
++		};
++		FILE* nuvio_file(file_index_t idx, open_mode_t mode, std::int64_t offset
++			, storage_error& ec, piece_index_t piece, file_pointer& owned);
++		void nuvio_close_files();
+@@ -118,0 +129 @@
++		std::vector<nuvio_open_file> m_nuvio_open_files;
+diff --git a/src/posix_storage.cpp b/src/posix_storage.cpp
+--- a/src/posix_storage.cpp
++++ b/src/posix_storage.cpp
+@@ -45,0 +46,4 @@
++
++#include <algorithm>
++#include <cstdio>
++#include <iterator>
+@@ -94,0 +99,10 @@
++	namespace {
++
++#ifdef TORRENT_WINDOWS
++	constexpr std::size_t nuvio_open_file_limit = 8;
++#else
++	constexpr std::size_t nuvio_open_file_limit = 0;
++#endif
++
++	}
++
+@@ -236,2 +250,3 @@
+-			file_pointer const f = open_file(file_index, open_mode::read_only
+-				, file_offset, ec, piece);
++			file_pointer owned;
++			FILE* const file = nuvio_file(file_index, open_mode::read_only
++				, file_offset, ec, piece, owned);
+@@ -246 +261 @@
+-				, static_cast<std::size_t>(buf.size()), f.file()));
++				, static_cast<std::size_t>(buf.size()), file));
+@@ -249 +264 @@
+-				if (std::ferror(f.file())) ec.ec.assign(errno, generic_category());
++				if (std::ferror(file)) ec.ec.assign(errno, generic_category());
+@@ -299,2 +314,3 @@
+-			file_pointer const f = open_file(file_index, open_mode::write
+-				, file_offset, ec, piece);
++			file_pointer owned;
++			FILE* const file = nuvio_file(file_index, open_mode::write
++				, file_offset, ec, piece, owned);
+@@ -309 +325 @@
+-				, static_cast<std::size_t>(buf.size()), f.file()));
++				, static_cast<std::size_t>(buf.size()), file));
+@@ -312 +328 @@
+-				if (std::ferror(f.file())) ec.ec.assign(errno, generic_category());
++				if (std::ferror(file)) ec.ec.assign(errno, generic_category());
+@@ -370,0 +387 @@
++		nuvio_close_files();
+@@ -380,0 +398 @@
++		nuvio_close_files();
+@@ -397,0 +416 @@
++		nuvio_close_files();
+@@ -421,0 +441 @@
++		nuvio_close_files();
+@@ -606,0 +627,2 @@
++		if (nuvio_open_file_limit > 0) std::setvbuf(f, nullptr, _IONBF, 0);
++
+@@ -620,0 +643,48 @@
++	FILE* posix_storage::nuvio_file(file_index_t const idx, open_mode_t const mode
++		, std::int64_t const offset, storage_error& ec, piece_index_t const piece
++		, file_pointer& owned)
++	{
++		if (nuvio_open_file_limit == 0)
++		{
++			owned = open_file(idx, mode, offset, ec, piece);
++			return owned.file();
++		}
++		std::string const fn = m_piece_files ? nuvio_piece_path(m_save_path, piece)
++			: files().file_path(idx, m_save_path);
++		bool const write = bool(mode & open_mode::write);
++		auto entry = std::find_if(m_nuvio_open_files.begin(), m_nuvio_open_files.end()
++			, [&](nuvio_open_file const& e) { return e.path == fn; });
++		if (entry != m_nuvio_open_files.end() && write && !entry->writable)
++		{
++			m_nuvio_open_files.erase(entry);
++			entry = m_nuvio_open_files.end();
++		}
++		if (entry == m_nuvio_open_files.end())
++		{
++			file_pointer f = open_file(idx, mode, offset, ec, piece);
++			if (ec.ec) return nullptr;
++			if (m_nuvio_open_files.size() + 1 > nuvio_open_file_limit)
++				m_nuvio_open_files.erase(m_nuvio_open_files.begin());
++			m_nuvio_open_files.push_back({fn, std::move(f), write});
++			return m_nuvio_open_files.back().file.file();
++		}
++		std::rotate(entry, std::next(entry), m_nuvio_open_files.end());
++		FILE* const file = m_nuvio_open_files.back().file.file();
++		std::int64_t position = offset;
++		if (m_piece_files)
++			position += files().file_offset(idx) - std::int64_t(static_cast<int>(piece)) * files().piece_length();
++		if (portable_fseeko(file, position, SEEK_SET) != 0)
++		{
++			ec.ec.assign(errno, generic_category());
++			ec.file(idx);
++			ec.operation = operation_t::file_seek;
++			return nullptr;
++		}
++		return file;
++	}
++
++	void posix_storage::nuvio_close_files()
++	{
++		m_nuvio_open_files.clear();
++	}
++
+diff --git a/src/posix_disk_io.cpp b/src/posix_disk_io.cpp
+--- a/src/posix_disk_io.cpp
++++ b/src/posix_disk_io.cpp
+@@ -349 +349 @@
+-		void async_stop_torrent(storage_index_t, std::function<void()> handler) override
++		void async_stop_torrent(storage_index_t const storage, std::function<void()> handler) override
+@@ -350,0 +351 @@
++			if (posix_storage* st = m_torrents[storage].get()) st->release_files();
+diff --git a/src/torrent.cpp b/src/torrent.cpp
+--- a/src/torrent.cpp
++++ b/src/torrent.cpp
+@@ -5477,0 +5478,5 @@
++		if (m_storage)
++		{
++			m_ses.disk_thread().async_release_files(m_storage, [] {});
++			m_ses.deferred_submit_jobs();
++		}

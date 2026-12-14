@@ -10,6 +10,7 @@
 #include <array>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace {
@@ -73,6 +74,7 @@ NUVIO_TEST("piece storage preserves file boundaries and can replace an evicted p
     lt::add_torrent_params resume;
     resume.have_pieces.resize(2, true);
     NUVIO_EXPECT_TRUE(storage.verify_resume_data(resume, {}, error));
+    storage.release_files();
     NUVIO_EXPECT_TRUE(std::filesystem::remove(lt::nuvio_piece_path(directory.path, first)));
     NUVIO_EXPECT_TRUE(!storage.verify_resume_data(resume, {}, error));
     NUVIO_EXPECT_EQ(storage.read(settings, readback, first, 0, error), 0);
@@ -87,4 +89,48 @@ NUVIO_TEST("piece storage preserves file boundaries and can replace an evicted p
     storage.delete_files(lt::session_handle::delete_files, error);
     NUVIO_EXPECT_TRUE(!error);
     NUVIO_EXPECT_TRUE(!std::filesystem::exists(lt::nuvio_piece_directory(directory.path)));
+}
+
+NUVIO_TEST("storage writes are visible to other readers before files are released") {
+    namespace lt = libtorrent;
+    constexpr int piece_size = 16 * 1024;
+    const PieceDirectory directory;
+    const lt::piece_index_t first{0};
+
+    lt::file_storage files;
+    files.add_file("stream.bin", 2 * piece_size);
+    files.set_piece_length(piece_size);
+    files.set_num_pieces(2);
+
+    const lt::aux::vector<lt::download_priority_t, lt::file_index_t> priorities;
+    const lt::storage_params storage_parameters{
+        files, nullptr, directory.path, lt::storage_mode_sparse, priorities, {}
+    };
+    lt::aux::session_settings settings;
+    lt::aux::posix_storage storage(storage_parameters, false);
+    lt::storage_error error;
+    storage.initialize(settings, error);
+    NUVIO_EXPECT_TRUE(!error);
+
+    std::array<char, piece_size> written;
+    written.fill('w');
+    NUVIO_EXPECT_EQ(storage.write(settings, written, first, 0, error), piece_size);
+    NUVIO_EXPECT_TRUE(!error);
+
+    std::array<char, piece_size> observed{};
+    {
+        std::ifstream reader(std::filesystem::path(directory.path) / "stream.bin", std::ios::binary);
+        reader.read(observed.data(), piece_size);
+        NUVIO_EXPECT_EQ(reader.gcount(), std::streamsize(piece_size));
+    }
+    NUVIO_EXPECT_TRUE(observed == written);
+
+    std::array<char, piece_size> readback{};
+    NUVIO_EXPECT_EQ(storage.read(settings, readback, first, 0, error), piece_size);
+    NUVIO_EXPECT_TRUE(readback == written);
+
+    storage.release_files();
+    NUVIO_EXPECT_TRUE(std::filesystem::remove(std::filesystem::path(directory.path) / "stream.bin"));
+    NUVIO_EXPECT_EQ(storage.read(settings, readback, first, 0, error), 0);
+    NUVIO_EXPECT_TRUE(bool(error));
 }
